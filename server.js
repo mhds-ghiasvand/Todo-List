@@ -6,6 +6,21 @@ app.use(express.static("public"));
 app.use(express.json());
 
 let tasks = [];
+let users = [];
+
+app.post("/register",(req,res)=>{
+    const info = req.body;
+
+    users.push(info);
+});
+
+app.post("/login",(req,res)=>{
+
+});
+
+app.post("/logout",(req,res)=>{
+
+});
 
 // GET
 app.get("/tasks", (req, res) => {
