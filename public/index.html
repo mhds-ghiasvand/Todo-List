@@ -16,68 +16,152 @@
         <ul id="taskList"></ul>
 
         <script>
-            const form = document.getElementById("taskForm");
-            const input = document.getElementById("taskInput");
-            const list = document.getElementById("taskList");
+        const form = document.getElementById("taskForm");
+        const input = document.getElementById("taskInput");
+        const list = document.getElementById("taskList");
 
-            let tasks = [];
-            form.addEventListener("submit",(event)=>{
-                event.preventDefault();
+        let tasks = [];
 
-                const taskItem = {
-                    id :  crypto.randomUUID(),
-                    title : input.value
-                };
+        // GET: Load tasks from server
+        async function loadTasks() {
+            const response = await fetch("/tasks");
+            tasks = await response.json();
 
-                const li = document.createElement("li");
-                
-                const span = document.createElement("span");
-                span.textContent = taskItem.title;
+            tasks.forEach(task => {
+                createTaskElement(task);
+            });
+        }
 
-                const deleteBtn = document.createElement("button");
-                deleteBtn.textContent = "Delete";
+        // Create task element
+        function createTaskElement(taskItem) {
 
-                const editBtn = document.createElement("button");
-                editBtn.textContent = "Edit"
-                
-                li.appendChild(span);
-                li.appendChild(editBtn);
-                li.appendChild(deleteBtn);
+            const li = document.createElement("li");
 
-                list.appendChild(li);
-                
+            const span = document.createElement("span");
+            span.textContent = taskItem.title;
 
-                tasks.push(taskItem);
+            const deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "Delete";
+
+            const editBtn = document.createElement("button");
+            editBtn.textContent = "Edit";
+
+            li.appendChild(span);
+            li.appendChild(editBtn);
+            li.appendChild(deleteBtn);
+
+            list.appendChild(li);
+
+            // DELETE
+            deleteBtn.addEventListener("click", async () => {
+
+                const response = await fetch(`/tasks/${taskItem.id}`, {
+                    method: "DELETE"
+                });
+
+                if (!response.ok) {
+                    alert("Could not delete task");
+                    return;
+                }
+
+                li.remove();
+
+                const index = tasks.findIndex(item => item.id === taskItem.id);
+                tasks.splice(index, 1);
+
                 console.log(tasks);
+            });
 
-                input.value = "";
+            // EDIT
+            editBtn.addEventListener("click", () => {
+                span.contentEditable = true;
+                span.focus();
+            });
 
-                deleteBtn.addEventListener("click",()=>{
-                    li.remove();
+            // UPDATE
+            span.addEventListener("keydown", async (event) => {
 
-                    const index = tasks.findIndex(item => item.id === taskItem.id);
-                    tasks.splice(index, 1);
+                if (event.key === "Enter") {
+                    event.preventDefault();
+
+                    const newTitle = span.textContent.trim();
+
+                    if (!newTitle) {
+                        return;
+                    }
+
+                    const response = await fetch(`/tasks/${taskItem.id}`, {
+                        method: "PUT",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            title: newTitle
+                        })
+                    });
+
+                    if (!response.ok) {
+                        alert("Could not update task");
+                        return;
+                    }
+
+                    const updatedTask = await response.json();
+
+                    taskItem.title = updatedTask.title;
+
+                    span.contentEditable = false;
 
                     console.log(tasks);
-                });
-                
+                }
+            });
+        }
 
-                editBtn.addEventListener("click",()=>{
-                    span.contentEditable = true;
-                    span.focus();
-                });
+        // POST: Add new task
+        form.addEventListener("submit", async (event) => {
 
-                span.addEventListener("keydown", (event) => {
-                    if (event.key === "Enter") {
-                        event.preventDefault();
+            event.preventDefault();
 
-                        span.contentEditable = false;
+            const taskItem = {
+                id: crypto.randomUUID(),
+                title: input.value.trim()
+            };
 
-                        taskItem.title = span.textContent;
-                        console.log(tasks);
-                    }
-                });
-            })
+            if (!taskItem.title) {
+                return;
+            }
+
+            const response = await fetch("/tasks", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(taskItem)
+            });
+
+            if (!response.ok) {
+                alert("Could not add task");
+                return;
+            }
+
+            const savedTask = await response.json();
+
+            tasks.push(savedTask);
+
+            createTaskElement(savedTask);
+
+            input.value = "";
+
+            console.log(tasks);
+        });
+
+        // Load tasks when page opens
+        loadTasks();
+
         </script>
     </body>
 </html>
